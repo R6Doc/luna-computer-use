@@ -1,0 +1,136 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Luna Computer Control</title>
+<style>
+:root{--bg:#0d0e12;--panel:#15171d;--line:#262932;--txt:#e8eaf0;--dim:#8b90a0;--blue:#3b82f6;--green:#22c55e;--red:#ef4444;--amber:#f59e0b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.logo{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#fff,#3b82f6);}
+h1{font-size:15px;margin:0;font-weight:600}.sub{color:var(--dim);font-size:12px}
+.pill{margin-left:auto;display:flex;align-items:center;gap:8px;padding:4px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.pill.running .dot{background:var(--blue);animation:p 1s infinite}.pill.wait .dot{background:var(--amber);animation:p .6s infinite}
+.pill.done .dot{background:var(--green)}.pill.fail .dot{background:var(--red)}
+@keyframes p{50%{opacity:.3}}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:0}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.left{padding:16px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.box{display:flex;gap:8px}
+#task{flex:1;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--txt);font:inherit;outline:0}
+#task:focus{border-color:var(--blue)}
+button{font:inherit;border:0;border-radius:10px;padding:0 18px;color:#fff;background:var(--blue);cursor:pointer;font-weight:500}
+button:disabled{opacity:.35;cursor:default}.stop{background:var(--red)}.ghost{background:var(--panel);border:1px solid var(--line);color:var(--txt)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{padding:4px 10px;border-radius:99px;background:var(--panel);border:1px solid var(--line);color:var(--dim);font-size:12px;cursor:pointer}
+.chip:hover{color:var(--txt);border-color:#3a3e4a}
+.toggle{margin-left:auto;display:flex;gap:6px;align-items:center;color:var(--dim);font-size:12px;cursor:pointer}
+.stage{flex:1;min-height:0;position:relative;border:1px solid var(--line);border-radius:12px;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#shot{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.badge{position:absolute;top:10px;left:10px;background:#000a;backdrop-filter:blur(6px);padding:3px 10px;border-radius:99px;font-size:11px;display:flex;gap:6px;align-items:center}
+.badge .dot{background:var(--green)}.badge.err .dot{background:var(--red)}
+#err{position:absolute;color:var(--dim);text-align:center;padding:20px;display:none;max-width:420px}
+aside{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+aside h2{margin:0;padding:12px 16px;font-size:12px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--line)}
+#steps{flex:1;overflow:auto;padding:8px 12px}
+.step{display:flex;gap:10px;padding:8px;border-radius:8px;animation:in .2s}
+.step:last-child{background:#ffffff08}@keyframes in{from{opacity:0;transform:translateY(4px)}}
+.ic{width:28px;height:28px;border-radius:8px;background:#2a2e3a;display:grid;place-items:center;font-size:14px;flex:none}
+.st b{font-weight:600}.st .a{color:var(--dim);font:12px ui-monospace,Menlo,monospace;word-break:break-all}
+.n{color:var(--dim);font-size:11px}
+.th{margin-top:4px;color:#aab0c0;font-size:12px;line-height:1.4;max-height:4.2em;overflow:hidden;cursor:pointer;white-space:pre-wrap}.th.open{max-height:none}.th:before{content:'\1F4AD  '}.say{margin-top:4px;color:var(--txt);font-size:13px;white-space:pre-wrap}
+.meta{color:var(--dim);font-size:11px;margin:1px 0 2px}
+.err2{margin-top:4px;color:#fca5a5;font-size:12px}
+.empty{color:var(--dim);padding:24px 8px;text-align:center}
+.approve{margin:12px;padding:14px;border-radius:12px;background:#2b2108;border:1px solid #6b4e0a;display:none}
+.approve .t{font-weight:600;margin-bottom:2px}.approve .a{font:12px ui-monospace,Menlo,monospace;color:#e8d29a;margin-bottom:10px;word-break:break-all}
+.approve .row{display:flex;gap:8px}.approve button{flex:1;padding:9px}
+.ok{background:var(--green)}.no{background:#4b4f5c}.hint{font-size:11px;color:#b9a56a;margin-top:6px}
+.result{margin:12px;padding:12px 14px;border-radius:12px;display:none;border:1px solid}
+.result.done{background:#0d2417;border-color:#14532d}.result.fail{background:#2a1010;border-color:#7f1d1d}
+</style>
+<header>
+  <div class="logo"></div><div><h1>Luna</h1><div class="sub" id="srv">Computer control</div></div>
+  <div class="pill" id="pill"><span class="dot"></span><span id="ptxt">Idle</span></div>
+</header>
+<main>
+  <section class="left">
+    <div class="box">
+      <input id="task" placeholder="Tell Luna what to do on your Mac…  (Enter to run)" autofocus autocomplete="off">
+      <button id="run">Run</button><button id="stop" class="stop" disabled>Stop</button>
+    </div>
+    <div class="chips"><label class="toggle"><input type="checkbox" id="auto"> Auto-approve actions</label></div>
+    <div class="stage">
+      <img id="shot" alt="">
+      <div class="badge" id="badge"><span class="dot"></span><span id="btxt">Live</span></div>
+      <div id="err"></div>
+    </div>
+  </section>
+  <aside>
+    <h2 style="display:flex;align-items:center">Activity<button id="copy" class="ghost" style="margin-left:auto;padding:4px 10px;font-size:12px;text-transform:none;letter-spacing:0">Copy log</button></h2>
+    <div class="approve" id="appr"><div class="t" id="at"></div><div class="a" id="aa"></div>
+      <div class="row"><button class="ok" id="yes">Approve</button><button class="no" id="nope">Deny</button></div>
+      <div class="hint">Enter = approve · Esc = deny</div></div>
+    <div class="result" id="res"></div>
+    <div id="steps"><div class="empty">No activity yet.<br>Give Luna a task to get started.</div></div>
+  </aside>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const post=(u,d)=>fetch(u,{method:'POST',body:JSON.stringify(d||{})}).catch(()=>{});
+const ICON={triple_click:'\u{1F446}',drag:'\u2194\uFE0F',open_url:'\u{1F310}',click:'👆',double_click:'👆',right_click:'👆',type_text:'⌨️',key:'⌘',scroll:'↕️',open_app:'🚀',wait:'⏳',done:'✅',fail:'⚠️'};
+const LABEL={triple_click:'Triple-click',drag:'Select / drag',open_url:'Open URL',click:'Click',double_click:'Double-click',right_click:'Right-click',type_text:'Type',key:'Press key',scroll:'Scroll',open_app:'Open app',wait:'Wait',done:'Done',fail:'Failed'};
+function run(){const t=$('task').value.trim();if(!t||busy)return;post('/run',{task:t,auto:$('auto').checked})}
+$('run').onclick=run;$('stop').onclick=()=>post('/stop');$('yes').onclick=()=>post('/decide',{ok:true});$('nope').onclick=()=>post('/decide',{ok:false});
+$('task').onkeydown=e=>{if(e.key==='Enter')run()};
+addEventListener('keydown',e=>{if(!pending)return;if(e.key==='Enter'&&e.target!==$('task')){post('/decide',{ok:true})}if(e.key==='Escape')post('/decide',{ok:false})});
+let last=null;
+function logText(s){
+  const T={};s.log.forEach(l=>{if(l&&typeof l==='object')T[l.step]=Object.assign(T[l.step]||{},l)});
+  const el=s.started?Math.round(((s.ended||Date.now()/1000)-s.started)):0;
+  let out=`Task: ${s.task||''}\nModel: ${s.model||''}\nResult: ${s.result||(s.running?'(still running)':'(none)')}\nElapsed: ${el}s\n`;
+  s.log.filter(l=>typeof l==='string'&&/^\[\d+\] \w+/.test(l)).forEach(l=>{
+    const m=l.match(/^\[(\d+)\] (\w+) ?(.*)$/),t=T[m[1]]||{};
+    out+=`\nStep ${m[1]}${t.clock?' ['+t.clock+']':''}: ${m[2]} ${m[3]}`;
+    if(t.llm!=null)out+=`\n  model ${t.llm}s${t.out_tok?', '+t.out_tok+' tok out':''}${t.in_tok?', '+t.in_tok+' tok in':''}${t.act!=null?', action '+t.act+'s':''}`;
+    if(t.error)out+=`\n  ERROR: ${t.error}`;
+    if(t.say)out+=`\n  said: ${t.say}`;
+    if(t.thought)out+=`\n  thought: ${t.thought}`;
+  });
+  return out}
+$('copy').onclick=async()=>{const txt=logText(last||{log:[]});
+  try{await navigator.clipboard.writeText(txt)}catch{const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}
+  $('copy').textContent='Copied \u2713';setTimeout(()=>$('copy').textContent='Copy log',1500)};
+let busy=false,pending=null,lastN='';
+function render(s){
+  last=s;
+  busy=s.running;pending=s.pending;
+  const p=$('pill');p.className='pill '+(s.pending?'wait':s.running?'running':/^DONE/.test(s.result)?'done':s.result?'fail':'');
+  const el=s.started?Math.round(((s.running?Date.now()/1000:s.ended||Date.now()/1000)-s.started)):0;const clk=el?` \u00B7 ${Math.floor(el/60)}:${String(el%60).padStart(2,'0')}`:'';
+  $('ptxt').textContent=(s.pending?'Waiting for approval':s.running?'Working…':s.result?(/^DONE/.test(s.result)?'Finished':'Stopped'):'Idle')+(s.started?clk:'');
+  $('run').disabled=s.running;$('stop').disabled=!s.running;$('task').disabled=s.running;
+  $('srv').textContent=s.model?s.model.replace(/\.gguf$/,''):'Computer control';
+  const a=$('appr');a.style.display=s.pending?'block':'none';
+  if(s.pending){$('at').textContent='Allow: '+(LABEL[s.pending.name]||s.pending.name);$('aa').textContent=JSON.stringify(s.pending.args)}
+  const r=$('res');if(s.result&&!s.running){r.style.display='block';r.className='result '+(/^DONE/.test(s.result)?'done':'fail');r.textContent=s.result}else r.style.display='none';
+  const steps=s.log.filter(l=>typeof l==='string'&&/^\[\d+\] \w+/.test(l)&&!/no tool call/.test(l));
+  const T={};s.log.forEach(l=>{if(l&&typeof l==='object')T[l.step]=Object.assign(T[l.step]||{},l)});
+  const sig=steps.length+':'+Object.keys(T).length+':'+Object.values(T).filter(t=>t.error).length+':'+Object.values(T).filter(t=>t.act!=null).length;
+  if(sig!==lastN){lastN=sig;const box=$('steps');
+    box.innerHTML=steps.length?'':'<div class="empty">No activity yet.<br>Give Luna a task to get started.</div>';
+    steps.forEach(l=>{const m=l.match(/^\[(\d+)\] (\w+) ?(.*)$/);let args='';try{const o=JSON.parse(m[3]);if(typeof o.x==='number'&&typeof o.y==='number'){args=`(${o.x}, ${o.y})`}else args=Object.entries(o).map(([k,v])=>typeof v==='object'?JSON.stringify(v):v).join(' ')}catch{}
+      const d=document.createElement('div');d.className='step';d.innerHTML=`<div class="ic">${ICON[m[2]]||'•'}</div><div class="st"><div><b>${LABEL[m[2]]||m[2]}</b> <span class="n">step ${m[1]}</span></div><div class="meta"></div><div class="a"></div></div>`;
+      d.querySelector('.a').textContent=args;const t=T[m[1]];if(t){const mt=[];if(t.clock)mt.push(t.clock);if(t.llm!=null)mt.push('\u{1F9E0} '+t.llm+'s'+(t.out_tok?' \u00B7 '+t.out_tok+' tok':''));if(t.act!=null)mt.push('\u2699\uFE0F '+t.act+'s');d.querySelector('.meta').textContent=mt.join('   ');const st=d.querySelector('.st');if(t.error){const e=document.createElement('div');e.className='err2';e.textContent='\u26A0 '+t.error;st.appendChild(e)}if(t.say){const e=document.createElement('div');e.className='say';e.textContent=t.say;st.appendChild(e)}if(t.thought){const e=document.createElement('div');e.className='th';e.textContent=t.thought;e.onclick=()=>e.classList.toggle('open');st.appendChild(e)}}box.appendChild(d)});box.scrollTop=1e9}
+}
+async function pollState(){try{render(await (await fetch('/state')).json())}catch{$('ptxt').textContent='Server offline'}setTimeout(pollState,500)}
+async function pollShot(){ // sequential: never cancel an in-flight image
+  try{const r=await fetch('/shot.jpg?'+Date.now());if(!r.ok)throw new Error('HTTP '+r.status);
+    const b=await r.blob();if(!b.size)throw new Error('empty');
+    const url=await new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=()=>rej(new Error('read failed'));f.readAsDataURL(b)});
+    await new Promise((res,rej)=>{const im=new Image();im.onload=res;im.onerror=()=>rej(new Error('browser could not decode image ('+b.size+' bytes, '+b.type+')'));im.src=url});
+    $('shot').src=url;
+    $('err').style.display='none';$('badge').className='badge';$('btxt').textContent=busy?'Model view':'Live'}
+  catch(e){$('badge').className='badge err';$('btxt').textContent='No screenshot';$('err').style.display='block';
+    $('err').innerHTML='Couldn\'t load the screen preview ('+e.message+').'}
+  setTimeout(pollShot,busy?700:2500)}
+pollState();pollShot();
+</script>

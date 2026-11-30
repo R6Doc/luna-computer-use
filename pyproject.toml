@@ -1,0 +1,13 @@
+[project]
+name = "luna-computer-use"
+version = "0.1.0"
+description = "Computer-use agent that drives macOS from screenshots with a self-hosted vision LLM"
+license = "MIT"
+requires-python = ">=3.13"
+dependencies = [
+    "openai>=3.49.0",
+    "pillow>=13.0.0",
+    "pyobjc-framework-applicationservices>=13.0",
+    "pyobjc-framework-cocoa>=13.0",
+    "pyobjc-framework-quartz>=13.0",
+]
