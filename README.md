@@ -9,6 +9,8 @@ and keyboard, checks the next screenshot to verify it worked, and repeats until 
 It runs against any OpenAI-compatible vision model. It was built and tested with **Qwen3-VL-30B** served by
 llama.cpp on a single RTX 5090 — no cloud API involved.
 
+**Built with:** Python 3.13 · PyObjC (AppKit, Quartz) · OpenAI-compatible vision LLM · tool calling · uv
+
 ## How it works
 
 ```
